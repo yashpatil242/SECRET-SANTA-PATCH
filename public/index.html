@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#111a14" />
+<title>Secret Santa — The Secret Draw</title>
+<style>
+:root{--bg:#101612;--panel:#1a241d;--panel2:#222e25;--text:#f4f2e9;--muted:#b9c3b8;--red:#c94e45;--green:#6caa7a;--gold:#e6c783;--line:#354438;--danger:#f19a8e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#26362b 0,#101612 62%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:30px 18px 56px}.hero{text-align:center;margin:12px 0 28px}.eyebrow{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:.72rem;font-weight:800}.hero h1{font-size:clamp(2.2rem,6vw,3.7rem);line-height:1.02;margin:10px 0}.hero p{color:var(--muted);max-width:650px;margin:0 auto}.layout{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;align-items:start}.panel{background:rgba(26,36,29,.96);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 16px 40px #0002}.panel h2{font-size:1.08rem;margin:0 0 6px}.hint{color:var(--muted);font-size:.88rem;margin:0 0 16px}.participants{display:grid;gap:9px}.participant{display:grid;grid-template-columns:44px 1fr 1.15fr;gap:9px;align-items:center}.participant .number{color:var(--gold);font-size:.82rem;font-weight:800;text-align:center}.field,select{width:100%;border:1px solid var(--line);background:#111a14;color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;min-width:0}.field::placeholder{color:#7f8b80}.field:focus,select:focus{outline:2px solid #8caa8e;outline-offset:1px}.pairrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 10px}.fieldlabel{font-size:.82rem;color:var(--muted);display:block;margin:0 0 5px}.selfrow{margin:10px 0 14px}.adminrow{margin:18px 0 6px}.btn{border:0;border-radius:12px;padding:13px 16px;font:700 1rem system-ui,sans-serif;cursor:pointer;transition:transform .12s,filter .12s}.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:disabled{opacity:.55;cursor:wait;transform:none}.primary{background:var(--red);color:white;width:100%;margin-top:8px}.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.status{min-height:24px;color:var(--gold);font-size:.91rem;margin-top:12px}.status.error{color:var(--danger)}.status.success{color:#a6d7ac}.aside{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}.gift{font-size:3.3rem;margin:8px 0 0}.aside h2{font-size:1.4rem}.aside p{color:var(--muted);margin:0}.rule{height:1px;background:var(--line);width:100%;margin:6px 0}.note{font-size:.8rem;color:var(--muted);text-align:left}.note strong{color:var(--text)}.footer{text-align:center;color:#839087;font-size:.78rem;margin-top:20px}.hidden{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.participant{grid-template-columns:30px 1fr}.participant .email{grid-column:2}.panel{padding:18px}.pairrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="eyebrow">A little holiday mischief</div>
+    <h1>Secret Santa 🎄</h1>
+    <p>Eleven Santas. One secret draw. Two people exchange gifts, one member gets themselves, and the other eight are randomized.</p>
+  </header>
+  <div class="layout">
+    <section class="panel">
+      <h2>1. Add the 11 participants</h2>
+      <p class="hint">Enter each person's name and email address. Every participant receives one private email—never a group email.</p>
+      <div class="participants" id="participants"></div>
+      <div class="pairrow">
+        <div><label class="fieldlabel" for="pairA">Fixed exchange — person 1</label><select id="pairA"><option value="">Choose a participant</option></select></div>
+        <div><label class="fieldlabel" for="pairB">Fixed exchange — person 2</label><select id="pairB"><option value="">Choose a participant</option></select></div>
+      </div>
+      <div class="selfrow"><label class="fieldlabel" for="selfGifter">Member who wants to gift themselves</label><select id="selfGifter"><option value="">Choose a participant</option></select></div>
+      <div class="adminrow"><label class="fieldlabel" for="adminCode">Organizer access code</label><input class="field" id="adminCode" type="password" autocomplete="off" placeholder="Enter the private code set in Netlify" /></div>
+      <button class="btn primary" id="sendBtn">Make the draw & email everyone</button>
+      <div class="status" id="status" aria-live="polite"></div>
+    </section>
+    <aside class="panel aside">
+      <div class="gift">🎁</div>
+      <h2>The draw stays secret</h2>
+      <p>The assignments are created on the server and sent privately. This page will not show the master list or reveal anyone's recipient.</p>
+      <div class="rule"></div>
+      <p class="note"><strong>What each person sees:</strong> one email addressed only to them, with their own gift recipient. No CC, no BCC, and no shared results page.</p>
+      <p class="note"><strong>Before sending:</strong> double-check every name, email address, the fixed pair, and the self-gifting member. Sending creates the draw and emails all 11 participants.</p>
+      <p class="note">For privacy, names and addresses are not saved in this webpage's local storage. The email provider will process the outgoing messages and may retain their content in its sending dashboard.</p>
+    </aside>
+  </div>
+  <p class="footer">A Secret Santa draw by the people who definitely know nothing. 🤫</p>
+</main>
+<script>
+const COUNT=11;
+const participantsWrap=document.getElementById('participants');
+const pairA=document.getElementById('pairA');
+const pairB=document.getElementById('pairB');
+const selfGifter=document.getElementById('selfGifter');
+const statusEl=document.getElementById('status');
+const sendBtn=document.getElementById('sendBtn');
+const rows=[];
+let pendingRequestId=null;
+for(let i=0;i<COUNT;i++){
+  const row=document.createElement('div');
+  row.className='participant';
+  row.innerHTML=`<div class="number">${String(i+1).padStart(2,'0')}</div><input class="field name" type="text" maxlength="80" placeholder="Member ${i+1} name" aria-label="Member ${i+1} name" autocomplete="off"><input class="field email" type="email" maxlength="254" placeholder="email address" aria-label="Member ${i+1} email" autocomplete="off" inputmode="email">`;
+  participantsWrap.appendChild(row);
+  rows.push({name:row.querySelector('.name'),email:row.querySelector('.email')});
+}
+function refreshSelectors(){
+  for(const select of [pairA,pairB,selfGifter]){
+    const old=select.value;
+    select.innerHTML='<option value="">Choose a participant</option>';
+    rows.forEach((row,i)=>{
+      const label=row.name.value.trim()||`Member ${i+1}`;
+      const option=document.createElement('option');
+      option.value=String(i);option.textContent=label;select.appendChild(option);
+    });
+    select.value=old;
+  }
+}
+rows.forEach(row=>{
+  row.name.addEventListener('input',()=>{pendingRequestId=null;refreshSelectors();});
+  row.email.addEventListener('input',()=>{pendingRequestId=null;});
+});
+for(const select of [pairA,pairB,selfGifter])select.addEventListener('change',()=>{pendingRequestId=null;});
+refreshSelectors();
+function showStatus(message,type=''){
+  statusEl.textContent=message;
+  statusEl.className='status'+(type?' '+type:'');
+}
+sendBtn.addEventListener('click',async()=>{
+  showStatus('');
+  const participants=rows.map(row=>({name:row.name.value.trim(),email:row.email.value.trim()}));
+  if(participants.some(p=>!p.name||!p.email)){showStatus('Please enter all 11 names and email addresses.','error');return;}
+  if(new Set(participants.map(p=>p.name.toLocaleLowerCase())).size!==COUNT){showStatus('Participant names must be unique. Please check duplicates.','error');return;}
+  if(new Set(participants.map(p=>p.email.toLocaleLowerCase())).size!==COUNT){showStatus('Each participant needs a unique email address. Please check duplicates.','error');return;}
+  if(!pairA.value||!pairB.value||pairA.value===pairB.value){showStatus('Choose two different people for the fixed exchange.','error');return;}
+  if(!selfGifter.value){showStatus('Choose the member who wants to gift themselves.','error');return;}
+  if([pairA.value,pairB.value].includes(selfGifter.value)){showStatus('The self-gifting member must be different from both people in the fixed exchange.','error');return;}
+  const adminCode=document.getElementById('adminCode').value;
+  if(!adminCode){showStatus('Enter the organizer access code.','error');return;}
+  if(!window.confirm('Ready to create the draw and send 11 private emails? This will send the assignments.'))return;
+  sendBtn.disabled=true;sendBtn.textContent='Creating the draw and sending…';
+  showStatus('Creating the secret assignments and sending individual emails…');
+  try{
+    const response=await fetch('/.netlify/functions/send-draw',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({participants,pairA:Number(pairA.value),pairB:Number(pairB.value),selfGifter:Number(selfGifter.value),adminCode,requestId:(pendingRequestId ||= crypto.randomUUID())})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.success)throw new Error(result.error||'The draw could not be sent. Check your setup and try again.');
+    showStatus('Success: the draw was created and all 11 individual emails were accepted by the email service. Ask everyone to check Inbox and Spam.','success');
+    pendingRequestId=null;
+    document.getElementById('adminCode').value='';
+    rows.forEach(row=>{row.name.value='';row.email.value='';});
+    pairA.value='';pairB.value='';selfGifter.value='';refreshSelectors();
+  }catch(error){showStatus(error.message||'Something went wrong. Please try again.','error');}
+  finally{sendBtn.disabled=false;sendBtn.textContent='Make the draw & email everyone';}
+});
+</script>
+</body>
+</html>
